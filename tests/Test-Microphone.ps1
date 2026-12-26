@@ -34,4 +34,24 @@ Test-Reading 'ID restored' 1 'Built-in' C None
 Test-Reading 'Switch while asleep, no intervening poll' 0 'USB' A MicrophoneChanged
 Test-Reading 'Transient volume failure on new input' -1 'Headset' B Refresh
 Test-Reading 'New input ready' 0 'Headset' B MicrophoneChanged
+Test-Reading 'Sustained loss' -1 $null $null Refresh
+Test-Reading 'Repeated failed read' -1 $null $null None
+Test-Reading 'Same endpoint returns without a friendly name' 0 $null B Refresh
+Test-Reading 'Friendly name recovers' 0 'Headset' B Refresh
+Test-Reading 'Rapid switch back to A' 0 'USB' A MicrophoneChanged
+Test-Reading 'Switch back to B, now muted' 1 'Headset' B MicrophoneChanged
+Test-Reading 'Unmute after switching' 0 'Headset' B Refresh
+Test-Reading 'Unnamed new default' 0 $null C MicrophoneChanged
+Test-Reading 'Unknown ID during replacement' 0 $null $null None
+Test-Reading 'Replacement ID resolves' 0 $null D MicrophoneChanged
+Test-Reading 'Same resolved ID' 0 $null D None
+
+# Simulate a fresh process starting before Core Audio can return endpoint IDs.
+$tracker = [Activator]::CreateInstance($type)
+Test-Reading 'Startup with no ID' 0 'Mic' $null Refresh
+Test-Reading 'Empty ID' 0 'Mic' '' None
+Test-Reading 'First ID resolves quietly' 0 'Mic' A None
+Test-Reading 'Error with stale identity' -1 'Mic' B Refresh
+Test-Reading 'Original endpoint recovers' 0 'Mic' A Refresh
+Test-Reading 'A real replacement after recovery' 0 'Mic' B MicrophoneChanged
 Write-Host 'Microphone transition checks passed.'
