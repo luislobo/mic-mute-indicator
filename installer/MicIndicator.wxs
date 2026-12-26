@@ -4,6 +4,7 @@
            Version="$(var.Version)" Manufacturer="Luis Lobo"
            UpgradeCode="08D9D723-0DE9-478B-A133-9239B91029D3">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" />
+    <Condition Message="Install Microphone Mute Indicator for the current user only.">NOT ALLUSERS</Condition>
     <MajorUpgrade DowngradeErrorMessage="A newer version of Microphone Mute Indicator is already installed." />
     <MediaTemplate EmbedCab="yes" />
     <Directory Id="TARGETDIR" Name="SourceDir">
