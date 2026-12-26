@@ -31,9 +31,11 @@ def keys(value, allowed, where):
         require(key in allowed.split(), f"{where}: unsupported key {key!r}")
 
 
-def permissions(value, where):
+def permissions(value, where, publish=False):
     keys(value, "contents security-events actions", where)
     for scope, level in value.items():
+        if scope == "contents" and level == "write":
+            require(publish, f"{where}: contents write is reserved for release publication")
         require(level in ("none", "read", "write"), f"{where}: invalid {scope} permission")
 
 
@@ -78,7 +80,10 @@ def check(text):
     for name, job in jobs.items():
         require(re.fullmatch(r"[a-zA-Z_][\w-]*", name, re.ASCII), f"invalid job id {name}")
         keys(job, "name needs if permissions runs-on steps env timeout-minutes environment strategy uses", name)
-        permissions(job.get("permissions", {}), name)
+        release = events == {"push": {"tags": ["v*"]}}
+        permissions(job.get("permissions", {}), name, publish=(
+            release and name == "publish" and job.get("environment") == "release" and job.get("needs") == "sign"
+        ))
         needs = job.get("needs", [])
         if isinstance(needs, str):
             needs = [needs]
@@ -89,7 +94,12 @@ def check(text):
             keys(job, "name needs if permissions uses", name)
             require(job["uses"] == "./.github/workflows/ci.yml", f"{name}: unexpected workflow")
             continue
-        require(job.get("runs-on") in ("ubuntu-24.04", "windows-2025"), f"{name}: unsupported runner")
+        runner = job.get("runs-on")
+        signer = ["self-hosted", "windows", "mic-indicator-signing"]
+        require(runner in ("ubuntu-24.04", "windows-2025") or (
+            release and runner == signer and name == "sign" and job.get("environment") == "signing"
+            and job.get("needs") == "checks"
+        ), f"{name}: unsupported runner")
         steps = job.get("steps")
         require(isinstance(steps, list) and steps, f"{name}: expected steps")
         ids = set()

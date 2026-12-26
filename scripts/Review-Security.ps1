@@ -7,6 +7,8 @@ function Assert-NoAlerts([string]$Endpoint) {
         throw "$Endpoint has open alerts or could not be verified."
     }
 }
+$status = gh api "repos/$repo" --jq '.security_and_analysis.secret_scanning.status'
+if ($LASTEXITCODE -ne 0 -or $status -ne 'enabled') { throw 'Cannot confirm secret scanning is enabled.' }
 gh api "repos/$repo/vulnerability-alerts" --silent
 if ($LASTEXITCODE -ne 0) { throw 'Cannot confirm Dependabot alerts are enabled.' }
 Assert-NoAlerts 'dependabot'
