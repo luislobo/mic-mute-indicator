@@ -1,0 +1,25 @@
+name: CI and delivery
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check-and-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PowerShell syntax and compile C#
+        shell: powershell
+        run: |
+          $errors = $null
+          $tokens = $null; [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'MicIndicator.ps1').Path, [ref]$tokens, [ref]$errors) | Out-Null; if ($errors.Count -gt 0) { $errors | Format-List; throw 'PowerShell syntax errors' }; Add-Type -Path 'MicIndicator.cs' -ReferencedAssemblies System.Windows.Forms, System.Drawing -ErrorAction Stop
+      - name: Package
+        shell: powershell
+        run: Compress-Archive -Path MicIndicator.cs,MicIndicator.ps1,StartMicIndicator.cmd,README.md -DestinationPath mic-mute-indicator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mic-mute-indicator
+          path: mic-mute-indicator.zip
+          
