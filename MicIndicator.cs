@@ -3,21 +3,32 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-[ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+
+static class AudioGuids
+{
+    public const string DeviceEnumeratorInterface = "A95664D2-9614-4F35-A746-DE8DB63617E6"; // IMMDeviceEnumerator
+    public const string DeviceInterface = "D666063F-1587-4E43-81F1-B948E807363F"; // IMMDevice
+    public const string PropertyStoreInterface = "886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"; // IPropertyStore
+    public const string EndpointVolumeInterface = "5CDF2C82-841E-4546-9722-0CF74078229A"; // IAudioEndpointVolume
+    public const string DeviceFriendlyNamePropertyFormat = "A45C254E-DF1C-4EFD-8020-67D146A850E0"; // PKEY_Device_FriendlyName format ID
+    public const string DeviceEnumeratorClass = "BCDE0395-E52F-467C-8E3D-C4579291692E"; // MMDeviceEnumerator class
+}
+
+[ComImport, Guid(AudioGuids.DeviceEnumeratorInterface), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IDeviceEnumerator {
     [PreserveSig] int EnumAudioEndpoints(int flow, int mask, out IntPtr collection);
     [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IDevice device);
 }
-[ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+[ComImport, Guid(AudioGuids.DeviceInterface), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IDevice {
     [PreserveSig] int Activate(ref Guid interfaceId, int context, IntPtr parameters, [MarshalAs(UnmanagedType.IUnknown)] out object result);
     [PreserveSig] int OpenPropertyStore(int access, out IPropertyStore store);
 }
 [StructLayout(LayoutKind.Sequential)] struct PropertyKey { public Guid format; public uint id; }
 [StructLayout(LayoutKind.Explicit, Size = 24)] struct PropVariant { [FieldOffset(0)] public ushort type; [FieldOffset(8)] public IntPtr pointer; }
-[ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+[ComImport, Guid(AudioGuids.PropertyStoreInterface), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IPropertyStore { [PreserveSig] int GetCount(out uint count); [PreserveSig] int GetAt(uint index, out PropertyKey key); [PreserveSig] int GetValue(ref PropertyKey key, out PropVariant value); }
-[ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+[ComImport, Guid(AudioGuids.EndpointVolumeInterface), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IVolume {
     // Unused COM vtable slots must stay in this order before GetMute.
     void UnusedRegisterControlChangeNotify();
@@ -42,7 +53,7 @@ public static class MicIndicator {
         PropVariant value = new PropVariant();
         try {
             Marshal.ThrowExceptionForHR(device.OpenPropertyStore(0, out store));
-            PropertyKey friendlyNameKey = new PropertyKey { format = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), id = 14 };
+            PropertyKey friendlyNameKey = new PropertyKey { format = new Guid(AudioGuids.DeviceFriendlyNamePropertyFormat), id = 14 };
             Marshal.ThrowExceptionForHR(store.GetValue(ref friendlyNameKey, out value));
             return value.type == 31 ? Marshal.PtrToStringUni(value.pointer) : "Unknown microphone";
         } catch {
@@ -56,9 +67,9 @@ public static class MicIndicator {
         deviceName = "Unavailable";
         object enumerator = null, endpointVolume = null; IDevice device = null;
         try {
-            enumerator = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")));
+            enumerator = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid(AudioGuids.DeviceEnumeratorClass)));
             Marshal.ThrowExceptionForHR(((IDeviceEnumerator)enumerator).GetDefaultAudioEndpoint(1, 1, out device));
-            Guid interfaceId = new Guid("5CDF2C82-841E-4546-9722-0CF74078229A");
+            Guid interfaceId = new Guid(AudioGuids.EndpointVolumeInterface);
             deviceName = ReadDeviceName(device) ?? "Unknown microphone";
             Marshal.ThrowExceptionForHR(device.Activate(ref interfaceId, 23, IntPtr.Zero, out endpointVolume));
             bool muted; Marshal.ThrowExceptionForHR(((IVolume)endpointVolume).GetMute(out muted));
