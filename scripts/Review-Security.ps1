@@ -2,6 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $repo = 'luislobo/mic-mute-indicator'
 $root = Split-Path $PSScriptRoot -Parent
+# Avoid nested quotes in jq expressions so Windows PowerShell 5.1 passes them intact.
 function Read-GitHub([string]$Path, [string]$Filter) {
     $result = gh api "repos/$repo$Path" --jq $Filter
     if ($LASTEXITCODE -ne 0) { throw "Cannot read $Path. Check the existing account's repository access." }
@@ -26,15 +27,16 @@ foreach ($service in 'dependabot','secret-scanning','code-scanning') {
 
 $run = Read-GitHub "/actions/workflows/ci.yml/runs?branch=master&head_sha=$commit&event=push&per_page=1" '.workflow_runs[0].conclusion'
 if ($run -ne 'success') { throw "No successful latest push CI run for $commit." }
-$analyses = Read-GitHub '/code-scanning/analyses?ref=refs%2Fheads%2Fmaster&tool_name=CodeQL&per_page=100' '.[] | [.commit_sha, (.category | rtrimstr("/")), (if (.error // "") == "" then "ok" else "failed" end)] | @tsv'
+$analyses = Read-GitHub '/code-scanning/analyses?ref=refs%2Fheads%2Fmaster&tool_name=CodeQL&per_page=100' '.[] | [.commit_sha, .category, (.error | length)] | @tsv'
 foreach ($language in 'actions','csharp') {
-    $latest = $analyses | Where-Object { $_ -like "$commit`t/language:$language`t*" } | Select-Object -First 1
-    if (-not $latest -or $latest -ne "$commit`t/language:$language`tok") {
+    $pattern = "^$commit`t/language:$language/?`t"
+    $latest = $analyses | Where-Object { $_ -match $pattern } | Select-Object -First 1
+    if (-not $latest -or $latest -notmatch ($pattern + '0$')) {
         throw "Missing or failed CodeQL analysis for $language at $commit."
     }
 }
 foreach ($name in 'signing','release') {
-    $reviewers = Read-GitHub "/environments/$name" '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length'
+    $reviewers = Read-GitHub "/environments/$name" '[.protection_rules[].reviewers[]?] | length'
     if ($reviewers -notmatch '^[1-9][0-9]*$') { throw "Configure required reviewers for $name." }
     $rules = Read-GitHub "/environments/$name/deployment-branch-policies" '.branch_policies[] | [.type, .name] | @tsv'
     if (-not $rules -or ($rules -cnotmatch "^tag`tv.+$")) {

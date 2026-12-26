@@ -35,7 +35,7 @@ $fixtures = @{
     'secret-scanning/alerts' = '0'
     'code-scanning/alerts' = '0'
     'actions/workflows/ci.yml/runs' = 'success'
-    'code-scanning/analyses' = @("$sha`t/language:actions`tok","$sha`t/language:csharp`tok")
+    'code-scanning/analyses' = @("$sha`t/language:actions`t0","$sha`t/language:csharp/`t0")
     'environments/signing' = '1'
     'environments/release' = '1'
     'environments/signing/deployment-branch-policies' = "tag`tv*"
@@ -65,8 +65,8 @@ Test-Rejection 'commits/master' ('b' * 40) 'exact commit'
 Test-Rejection '' 'disabled' 'secret scanning'
 Test-Rejection 'dependabot/alerts' '1' 'open alerts'
 Test-Rejection 'actions/workflows/ci.yml/runs' 'failure' 'push CI'
-Test-Rejection 'code-scanning/analyses' "$sha`t/language:actions`tok" 'csharp'
-Test-Rejection 'code-scanning/analyses' "$sha`t/language:actions`tfailed" 'actions'
+Test-Rejection 'code-scanning/analyses' "$sha`t/language:actions`t0" 'csharp'
+Test-Rejection 'code-scanning/analyses' "$sha`t/language:actions`t6" 'actions'
 Test-Rejection 'environments/signing' '0' 'reviewers'
 Test-Rejection 'environments/release/deployment-branch-policies' @("tag`tv*", "branch`tmain") 'version tags'
 Test-Rejection 'environments/signing/variables' 'SIGNING_TIMESTAMP_URL' 'THUMBPRINT'
