@@ -43,3 +43,9 @@ dotnet format whitespace .\lint\MicIndicator.Lint.csproj --verify-no-changes --n
 ```
 
 CI runs these checks independently of VS Code. The lint project is only for analysis; its DLL is not the distributed app.
+
+## Release packaging
+
+The current ZIP is a source distribution, not a precompiled executable. The PowerShell launcher compiles the C# at startup.
+
+A user-facing release should include a tested, precompiled Windows executable and its resources. The current build does not yet produce one.
