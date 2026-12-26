@@ -14,12 +14,22 @@ Checked items have a local implementation or a documented decision. Windows and 
 
 - [x] Add a precompiled Windows executable alongside the script version.
 - [x] Embed all translations in the executable and preserve the script resources.
-- [ ] Run Windows CI for both editions and complete the interactive microphone checks.
+- [ ] Run Windows CI for both editions and verify real microphone switches, disconnection, reconnection and sleep/resume on a desktop.
 - [x] Add a per-user MSI with a Start menu shortcut.
 - [ ] Verify first install, upgrade and uninstall on Windows.
 - [x] Integrate executable signing, installer construction, installer signing and payload verification in that order.
 - [x] Automate version-tagged GitHub releases with script ZIP, portable ZIP, MSI and SHA-256 checksums.
 - [ ] Approve and provision signing and release protections. Verify a signed release end to end.
+
+## Reliability and release checks
+
+- [x] Prevent duplicate tray icons across both editions in one Windows session.
+- [x] Detect a change of default microphone by endpoint ID, even when its name and mute state match. Notify in the user's UI language.
+- [x] Add [simulated microphone tests](tests/Test-Microphone.ps1) for disconnect, reconnect, audio recovery and changes during sleep.
+- [ ] Complete the [Windows 10 and 11 compatibility matrix](tests/WINDOWS.md) for both editions and the installed shortcut.
+- [ ] Verify Microsoft Defender scans and SmartScreen download and launch behavior on the signed packages. Record results per client OS.
+- [x] Ship a [changelog](CHANGELOG.md) and establish a [versioning policy](RELEASING.md#versioning-and-changelog).
+- [x] Document [release rollback](RELEASING.md#withdrawing-a-faulty-release) and [signing key incident response](SECURITY.md#suspected-signing-key-compromise).
 
 ## Early-work status
 
