@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -126,9 +127,26 @@ public static class MicIndicator
             return icon;
         }
     }
-    static void ReadResources(string path, System.Collections.Generic.Dictionary<string, string> strings)
+    static void ReadResources(string directory, string file, System.Collections.Generic.Dictionary<string, string> strings)
     {
-        using (var reader = new System.Resources.ResXResourceReader(path))
+        // The portable executable reads only its signed manifest resources.
+        Stream stream;
+        if (directory == null)
+        {
+            stream = typeof(MicIndicator).Assembly.GetManifestResourceStream(file);
+        }
+        else
+        {
+            string path = Path.Combine(directory, file);
+            stream = File.Exists(path) ? File.OpenRead(path) : null;
+        }
+        if (stream == null)
+        {
+            if (file == "Strings.resx") throw new FileNotFoundException("Missing default language", file);
+            return;
+        }
+        using (stream)
+        using (var reader = new System.Resources.ResXResourceReader(stream))
         {
             foreach (System.Collections.DictionaryEntry entry in reader)
             {
@@ -139,7 +157,7 @@ public static class MicIndicator
     static System.Collections.Generic.Dictionary<string, string> LoadStrings(string directory, System.Globalization.CultureInfo culture)
     {
         var strings = new System.Collections.Generic.Dictionary<string, string>();
-        ReadResources(System.IO.Path.Combine(directory, "Strings.resx"), strings);
+        ReadResources(directory, "Strings.resx", strings);
         string language = culture.TwoLetterISOLanguageName;
         if (language == "zh")
         {
@@ -147,11 +165,16 @@ public static class MicIndicator
             bool traditional = name.StartsWith("zh-Hant", StringComparison.OrdinalIgnoreCase) || name.Equals("zh-TW", StringComparison.OrdinalIgnoreCase) || name.Equals("zh-HK", StringComparison.OrdinalIgnoreCase) || name.Equals("zh-MO", StringComparison.OrdinalIgnoreCase);
             language = traditional ? "zh-Hant" : "zh-Hans";
         }
-        string path = System.IO.Path.Combine(directory, "Strings." + language + ".resx");
-        if (System.IO.File.Exists(path)) ReadResources(path, strings);
+        ReadResources(directory, "Strings." + language + ".resx", strings);
         return strings;
     }
-    public static void Run(string resourceDirectory)
+    [STAThread]
+    public static void Main(string[] args)
+    {
+        Run(null, args.Length == 1 && args[0] == "--smoke-test");
+    }
+
+    public static void Run(string resourceDirectory, bool smokeTest = false)
     {
         var culture = System.Globalization.CultureInfo.CurrentUICulture;
         var strings = LoadStrings(resourceDirectory, culture);
@@ -181,7 +204,12 @@ public static class MicIndicator
             tray.Text = description.Length > 63 ? description.Substring(0, 60) + "..." : description;
         };
         System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
-        timer.Interval = 1000; timer.Tick += (s, e) => update();
+        timer.Interval = 1000;
+        timer.Tick += (s, e) =>
+        {
+            update();
+            if (smokeTest) Application.ExitThread();
+        };
         update(); timer.Start(); Application.Run();
         timer.Stop(); tray.Visible = false; tray.Dispose(); menu.Dispose(); timer.Dispose();
         foreach (Icon icon in icons) icon.Dispose();

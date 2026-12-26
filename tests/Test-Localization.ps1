@@ -1,8 +1,16 @@
+param([string]$AssemblyPath, [switch]$Embedded, [string]$PackageRoot)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+if ($PackageRoot) { $root = $PackageRoot }
 $resources = Join-Path $root 'Resources'
-Add-Type -Path (Join-Path $root 'src\MicIndicator.cs') -ReferencedAssemblies System.Windows.Forms, System.Drawing
-$load = [MicIndicator].GetMethod('LoadStrings', [Reflection.BindingFlags]'NonPublic,Static')
+if ($AssemblyPath) {
+    $assembly = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Resolve-Path $AssemblyPath).Path))
+    $type = $assembly.GetType('MicIndicator', $true)
+} else {
+    Add-Type -Path (Join-Path $root 'src\MicIndicator.cs') -ReferencedAssemblies System.Windows.Forms, System.Drawing
+    $type = [MicIndicator]
+}
+$load = $type.GetMethod('LoadStrings', [Reflection.BindingFlags]'NonPublic,Static')
 $keys = @('Checking', 'Unavailable', 'Muted', 'Unmuted', 'SoundSettings', 'Exit', 'UnknownMicrophone')
 $cases = [ordered]@{
     'en-US' = 'Strings.resx'
@@ -30,7 +38,9 @@ foreach ($case in $cases.GetEnumerator()) {
     foreach ($entry in $reader) { $expected[$entry.Key] = [string]$entry.Value }
     $reader.Close()
     $culture = [Globalization.CultureInfo]::GetCultureInfo($case.Key)
-    $actual = $load.Invoke($null, @([string]$resources, $culture))
+    $directory = [string]$resources
+    if ($Embedded) { $directory = $null }
+    $actual = $load.Invoke($null, @($directory, $culture))
     foreach ($key in $keys) {
         if (-not $expected.ContainsKey($key) -or [string]::IsNullOrWhiteSpace($expected[$key])) { throw "$($case.Value): missing $key" }
         if ($actual[$key] -cne $expected[$key]) { throw "$($case.Key): unexpected $key" }
