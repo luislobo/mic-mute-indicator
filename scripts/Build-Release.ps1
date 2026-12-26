@@ -38,7 +38,7 @@ try {
     $prefix = "mic-mute-indicator-$Tag"
     Copy-Item "$root\dist\mic-mute-indicator.zip" "$destination\$prefix-script.zip"
     Copy-Item $msi "$destination\$prefix.msi"
-    Compress-Archive -Path $exe, "$root\README.md", "$root\LICENSE" -DestinationPath "$destination\$prefix-portable.zip"
+    Compress-Archive -Path $exe, "$root\README.md", "$root\CHANGELOG.md", "$root\LICENSE" -DestinationPath "$destination\$prefix-portable.zip"
     $hashes = Get-ChildItem $destination -File | Sort-Object Name | ForEach-Object {
         "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)"
     }

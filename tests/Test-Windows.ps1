@@ -16,7 +16,7 @@ function Test-Startup([string]$Program, [string]$Arguments, [int]$ExpectedExit =
 $folder = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 try {
     Expand-Archive -LiteralPath (Join-Path $root 'dist\mic-mute-indicator.zip') -DestinationPath $folder
-    foreach ($file in 'StartMicIndicator.cmd', 'src\MicIndicator.cs', 'src\MicIndicator.ps1') {
+    foreach ($file in 'CHANGELOG.md', 'StartMicIndicator.cmd', 'src\MicIndicator.cs', 'src\MicIndicator.ps1') {
         if (-not (Test-Path (Join-Path $folder $file) -PathType Leaf)) { throw "Missing $file" }
     }
     & (Join-Path $root 'tests\Test-Localization.ps1') -PackageRoot $folder

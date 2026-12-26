@@ -51,7 +51,7 @@ CI runs these checks independently of VS Code. The lint project is only for anal
 
 The existing ZIP and the CI script package are source distributions. The launcher compiles C# at startup. No signed binary release has been verified yet.
 
-The new [release workflow](RELEASING.md) prepares three downloads for a reviewed version tag.
+See the [changelog](CHANGELOG.md) for changes in development. The [release workflow](RELEASING.md) prepares three downloads for a reviewed version tag.
 
 - **Script ZIP** includes the launcher, source and editable translation files.
 - **Portable ZIP** contains a precompiled `MicIndicator.exe` with embedded translations. Extract it and run the EXE directly on Windows with .NET Framework 4.8.
