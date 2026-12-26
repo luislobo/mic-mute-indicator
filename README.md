@@ -22,3 +22,12 @@ Translations are in the Resources directory.
 
 The indicator checks the Windows default recording endpoint once per second.
 It does not detect a physical microphone mute, an application's mute, or a VoiceMeeter strip or bus mute. Virtual devices are shown by their Windows endpoint name.
+
+## Build and verify
+
+From the repository root, run in Windows PowerShell:
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Verify.ps1
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build.ps1
+
+Verify checks PowerShell syntax, compiles the C# source, and checks localization. Build runs verification and packages the source and all resources into dist/mic-mute-indicator.zip. The launcher compiles C# at startup.    
