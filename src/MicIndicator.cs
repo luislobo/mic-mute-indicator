@@ -169,12 +169,25 @@ public static class MicIndicator
         return strings;
     }
     [STAThread]
-    public static void Main(string[] args)
+    public static int Main(string[] args)
     {
-        Run(null, args.Length == 1 && args[0] == "--smoke-test");
+        return Run(null, args.Length == 1 && args[0] == "--smoke-test");
     }
 
-    public static void Run(string resourceDirectory, bool smokeTest = false)
+    public static int Run(string resourceDirectory, bool smokeTest = false)
+    {
+        // Keep the handle alive for the whole message loop, across both editions.
+        bool first;
+        using (var instance = new System.Threading.Mutex(false, @"Local\MicMuteIndicator.Tray", out first))
+        {
+            // A skipped smoke test must not be reported as successful.
+            if (!first) return smokeTest ? 2 : 0;
+            RunTray(resourceDirectory, smokeTest);
+            return 0;
+        }
+    }
+
+    static void RunTray(string resourceDirectory, bool smokeTest)
     {
         var culture = System.Globalization.CultureInfo.CurrentUICulture;
         var strings = LoadStrings(resourceDirectory, culture);
