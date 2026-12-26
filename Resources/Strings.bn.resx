@@ -138,4 +138,7 @@
   <data name="UnknownMicrophone" xml:space="preserve">
     <value>অজানা মাইক্রোফোন</value>
   </data>
+  <data name="MicrophoneChanged" xml:space="preserve">
+    <value>ডিফল্ট মাইক্রোফোন পরিবর্তন হয়েছে</value>
+  </data>
 </root>

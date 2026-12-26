@@ -138,4 +138,7 @@
   <data name="UnknownMicrophone" xml:space="preserve">
     <value>알 수 없는 마이크</value>
   </data>
+  <data name="MicrophoneChanged" xml:space="preserve">
+    <value>기본 마이크가 변경되었습니다</value>
+  </data>
 </root>

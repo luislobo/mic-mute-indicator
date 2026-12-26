@@ -138,4 +138,7 @@
   <data name="UnknownMicrophone" xml:space="preserve">
     <value>未知麦克风</value>
   </data>
+  <data name="MicrophoneChanged" xml:space="preserve">
+    <value>默认麦克风已更改</value>
+  </data>
 </root>

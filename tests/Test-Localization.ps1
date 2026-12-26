@@ -11,7 +11,7 @@ if ($AssemblyPath) {
     $type = [MicIndicator]
 }
 $load = $type.GetMethod('LoadStrings', [Reflection.BindingFlags]'NonPublic,Static')
-$keys = @('Checking', 'Unavailable', 'Muted', 'Unmuted', 'SoundSettings', 'Exit', 'UnknownMicrophone')
+$keys = @('Checking', 'Unavailable', 'Muted', 'Unmuted', 'SoundSettings', 'Exit', 'UnknownMicrophone', 'MicrophoneChanged')
 $cases = [ordered]@{
     'en-US' = 'Strings.resx'
     'it-IT' = 'Strings.resx'

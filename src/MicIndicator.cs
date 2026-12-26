@@ -26,6 +26,7 @@ interface IDevice
 {
     [PreserveSig] int Activate(ref Guid interfaceId, int context, IntPtr parameters, [MarshalAs(UnmanagedType.IUnknown)] out object result);
     [PreserveSig] int OpenPropertyStore(int access, out IPropertyStore store);
+    [PreserveSig] int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
 }
 [StructLayout(LayoutKind.Sequential)] struct PropertyKey { public Guid format; public uint id; }
 [StructLayout(LayoutKind.Explicit, Size = 24)] struct PropVariant { [FieldOffset(0)] public ushort type; [FieldOffset(8)] public IntPtr pointer; }
@@ -49,6 +50,31 @@ interface IVolume
     void UnusedSetMute();
     [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
 }
+
+enum TrayUpdate { None, Refresh, MicrophoneChanged }
+
+sealed class MicrophoneTracker
+{
+    int previousMuteState = -2;
+    string previousName;
+    string lastEndpointId;
+
+    public TrayUpdate Observe(int muteState, string name, string endpointId)
+    {
+        // Keep the last usable identity across disconnects and audio service restarts.
+        bool switched = false;
+        if (muteState >= 0 && !string.IsNullOrEmpty(endpointId))
+        {
+            switched = lastEndpointId != null && lastEndpointId != endpointId;
+            lastEndpointId = endpointId;
+        }
+        if (!switched && muteState == previousMuteState && name == previousName) return TrayUpdate.None;
+        previousMuteState = muteState;
+        previousName = name;
+        return switched ? TrayUpdate.MicrophoneChanged : TrayUpdate.Refresh;
+    }
+}
+
 public static class MicIndicator
 {
     [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icon);
@@ -74,14 +100,18 @@ public static class MicIndicator
             if (store != null) Marshal.ReleaseComObject(store);
         }
     }
-    static int ReadDefaultMuteState(out string deviceName)
+    static int ReadDefaultMuteState(out string deviceName, out string endpointId)
     {
         deviceName = null;
+        endpointId = null;
         object enumerator = null, endpointVolume = null; IDevice device = null;
         try
         {
             enumerator = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid(AudioGuids.DeviceEnumeratorClass)));
             Marshal.ThrowExceptionForHR(((IDeviceEnumerator)enumerator).GetDefaultAudioEndpoint(1, 1, out device));
+            // IMMDevice::GetId returns a CoTaskMem string owned by the LPWStr marshaler.
+            // A failed identity lookup should still allow mute and name updates.
+            if (device.GetId(out endpointId) < 0) endpointId = null;
             Guid interfaceId = new Guid(AudioGuids.EndpointVolumeInterface);
             deviceName = ReadDeviceName(device);
             Marshal.ThrowExceptionForHR(device.Activate(ref interfaceId, 23, IntPtr.Zero, out endpointVolume));
@@ -202,19 +232,21 @@ public static class MicIndicator
         NotifyIcon tray = new NotifyIcon();
         tray.Icon = icons[2]; tray.Text = strings["Checking"];
         tray.ContextMenuStrip = menu; tray.Visible = true;
-        int previousMuteState = -2;
-        string previousDeviceName = null;
+        var tracker = new MicrophoneTracker();
         Action update = () =>
         {
-            string deviceName;
-            int muteState = ReadDefaultMuteState(out deviceName);
-            if (muteState == previousMuteState && deviceName == previousDeviceName) return;
-            previousMuteState = muteState;
-            previousDeviceName = deviceName;
+            string deviceName, endpointId;
+            int muteState = ReadDefaultMuteState(out deviceName, out endpointId);
+            TrayUpdate change = tracker.Observe(muteState, deviceName, endpointId);
+            if (change == TrayUpdate.None) return;
             tray.Icon = icons[muteState < 0 ? 2 : muteState];
             string description = muteState < 0 ? strings["Unavailable"] : string.Format(muteState == 1 ? strings["Muted"] : strings["Unmuted"], string.IsNullOrEmpty(deviceName) ? strings["UnknownMicrophone"] : deviceName);
             status.Text = description;
             tray.Text = description.Length > 63 ? description.Substring(0, 60) + "..." : description;
+            if (change == TrayUpdate.MicrophoneChanged && !smokeTest)
+            {
+                tray.ShowBalloonTip(3000, strings["MicrophoneChanged"], description, ToolTipIcon.Info);
+            }
         };
         System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         timer.Interval = 1000;

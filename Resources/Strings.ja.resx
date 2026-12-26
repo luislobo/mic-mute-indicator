@@ -138,4 +138,7 @@
   <data name="UnknownMicrophone" xml:space="preserve">
     <value>不明なマイク</value>
   </data>
+  <data name="MicrophoneChanged" xml:space="preserve">
+    <value>既定のマイクが変更されました</value>
+  </data>
 </root>

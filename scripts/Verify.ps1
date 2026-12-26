@@ -8,3 +8,5 @@ foreach ($file in Get-ChildItem -Path $folders -Filter '*.ps1' -File -Recurse) {
     if ($errors.Count -gt 0) { throw "$($file.FullName): $($errors -join '; ')" }
 }
 & (Join-Path $root 'tests\Test-Localization.ps1')
+
+& (Join-Path $root 'tests\Test-Microphone.ps1')

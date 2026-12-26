@@ -25,3 +25,4 @@ $resources = Get-ChildItem (Join-Path $root 'Resources') -Filter 'Strings*.resx'
     @resources $metadata (Join-Path $root 'src\MicIndicator.cs')
 if ($LASTEXITCODE -ne 0) { throw "C# compiler failed with $LASTEXITCODE" }
 & (Join-Path $root 'tests\Test-Localization.ps1') -AssemblyPath $output -Embedded
+& (Join-Path $root 'tests\Test-Microphone.ps1') -AssemblyPath $output

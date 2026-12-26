@@ -20,7 +20,10 @@ Translations are in the Resources directory.
 
 ## Scope
 
-The indicator checks the Windows default recording endpoint once per second.
+The indicator checks the default Windows recording device once per second, including after wake. When Windows switches to a different default microphone, the tray updates and requests a notification with the new device name and mute state. Windows notification settings can suppress the popup. The indicator compares endpoint IDs, so it can detect a switch between two microphones with the same name and mute state.
+
+When no microphone is available, the icon turns gray. Reconnecting the same microphone restores the current state quietly. A change that starts and ends between polls can be missed. Connecting a secondary microphone leaves the indicator unchanged unless Windows makes it the default.
+
 It does not detect a physical microphone mute, an application's mute, or a VoiceMeeter strip or bus mute. Virtual devices are shown by their Windows endpoint name.
 
 ## Build and verify
@@ -30,7 +33,7 @@ From the repository root, run in Windows PowerShell:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Verify.ps1
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build.ps1
 
-Verify checks PowerShell syntax, compiles the C# source, and checks localization. Build runs verification and packages the source and all resources into dist/mic-mute-indicator.zip. The launcher compiles C# at startup.
+Verify checks PowerShell syntax, compiles the C# source, and tests localization and simulated microphone changes. Build runs verification and packages the source and all resources into dist/mic-mute-indicator.zip. The launcher compiles C# at startup.
 
 ## C# lint
 
@@ -54,4 +57,4 @@ The new [release workflow](RELEASING.md) prepares three downloads for a reviewed
 - **Portable ZIP** contains a precompiled `MicIndicator.exe` with embedded translations. Extract it and run the EXE directly on Windows with .NET Framework 4.8.
 - **MSI** installs the same executable for the current user in `%LOCALAPPDATA%\MicIndicator` and adds a Start menu shortcut. Exit the indicator before upgrading or removing it through Installed apps.
 
-Use one edition at a time. Check the published SHA-256 hashes and the signatures on the EXE and MSI before running them. See [security checks](SECURITY.md) for the offline workflow tests, scanning coverage and release prerequisites.
+Both editions share one tray icon per Windows session. A second launch exits quietly. To switch editions, exit the running one first. Check the published SHA-256 hashes and the signatures on the EXE and MSI before running them. See [security checks](SECURITY.md) for the offline workflow tests, scanning coverage and release prerequisites.
