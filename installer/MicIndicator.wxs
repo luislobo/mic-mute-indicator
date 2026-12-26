@@ -25,6 +25,5 @@
     <Feature Id="Main" Title="Microphone Mute Indicator" Level="1">
       <ComponentRef Id="Indicator" />
     </Feature>
-    <UIRef Id="WixUI_ProgressOnly" />
   </Product>
 </Wix>
