@@ -10,7 +10,7 @@ Hover over the icon to see the device name and state. Right-click it to open Sou
 
 ## Run
 
-Keep the project directory structure intact, then double-click StartMicIndicator.cmd.
+For the script edition, extract the whole ZIP and double-click StartMicIndicator.cmd.
 It uses Windows PowerShell and .NET Framework. If the icon is hidden, move it from the tray overflow to the taskbar.
 
 ## Languages
@@ -46,6 +46,12 @@ CI runs these checks independently of VS Code. The lint project is only for anal
 
 ## Release packaging
 
-The current ZIP is a source distribution, not a precompiled executable. The PowerShell launcher compiles the C# at startup.
+The existing ZIP and the CI script package are source distributions. The launcher compiles C# at startup. No signed binary release has been verified yet.
 
-A user-facing release should include a tested, precompiled Windows executable and its resources. The current build does not yet produce one.
+The new [release workflow](RELEASING.md) prepares three downloads for a reviewed version tag.
+
+- **Script ZIP** includes the launcher, source and editable translation files.
+- **Portable ZIP** contains a precompiled `MicIndicator.exe` with embedded translations. Extract it and run the EXE directly on Windows with .NET Framework 4.8.
+- **MSI** installs the same executable for the current user in `%LOCALAPPDATA%\MicIndicator` and adds a Start menu shortcut. Exit the indicator before upgrading or removing it through Installed apps.
+
+Use one edition at a time. Check the published SHA-256 hashes and the signatures on the EXE and MSI before running them. See [security checks](SECURITY.md) for the offline workflow tests, scanning coverage and release prerequisites.
