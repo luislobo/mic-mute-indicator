@@ -18,7 +18,7 @@ if ($LASTEXITCODE) { throw 'Windows startup checks failed' }
 .\tests\Test-Installer.ps1 -OutputDirectory $folder
 ```
 
-The two launch paths load translations, create the tray UI, poll the default endpoint and exit after a timer tick. The unavailable state is valid on a hosted runner. The MSI test extracts its contents and compares the embedded executable with the input. It does not install the product.
+The Windows tests first hold the shared instance guard and check that duplicate launches exit. After the guard is released, the two launch paths load translations, create the tray UI, poll the default endpoint and exit after a timer tick. The unavailable state is valid on a hosted runner. The MSI test extracts its contents and compares the embedded executable with the input. It does not install the product.
 
 On a Windows desktop, check the actual CMD launcher and the standalone EXE one at a time. Verify muted, unmuted and unavailable states, endpoint changes, tooltip and menu translations, Sound settings and Exit. With approval on a disposable Windows account, verify per-user install without elevation, the Start menu shortcut, upgrade to a higher version, downgrade rejection and removal through Installed apps. Check that removal leaves unrelated user files intact.
 
@@ -36,5 +36,5 @@ After owner review, a new tag such as `v1.2.3` triggers [release.yml](.github/wo
 
 1. Validate the tag and `RELEASE_REVIEWED_SHA`, then run all CI checks on that commit.
 2. After signing approval, rebuild from a clean checkout. Sign and timestamp the EXE. Verify the signature and signer, build the MSI around those exact bytes, sign and verify the MSI, then compare its extracted EXE with the signed original. Any failure stops the job.
-3. Inspect the staged files before approving publication. Check both Authenticode signatures and the checksums. The script ZIP remains a source distribution.
+3. Before approving publication, run the [Windows 10 and 11 checks](tests/WINDOWS.md) on the staged files. Record Defender and SmartScreen results, signatures, checksums and interactive microphone tests. Resolve any warnings first. The script ZIP remains a source distribution.
 4. The separate publication job verifies the tag still points to the reviewed commit and checks the hashes. Only that job has contents write permission. It publishes the three versioned packages and `SHA256SUMS.txt` to the existing tag. Clear the review variable after use.
