@@ -28,7 +28,13 @@ It does not detect a physical microphone mute, an application's mute, or a Voice
 
 ## Build and verify
 
-From the repository root, run in Windows PowerShell:
+For the full test build, use Windows PowerShell 5.1 with .NET Framework 4.8, .NET SDK 10 and WiX 3.14. From the repository root, run
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Validate.ps1
+
+Read `dist/validation.json` for passed, failed and skipped checks. This command does not install the app. See [Windows verification](RELEASING.md#windows-verification) for the optional installation test and release checks.
+
+For the script edition alone, use Windows PowerShell from the repository root.
 
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Verify.ps1
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build.ps1

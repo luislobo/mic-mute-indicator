@@ -31,6 +31,13 @@ Checked items have a local implementation or a documented decision. Windows and 
 - [x] Ship a [changelog](CHANGELOG.md) and establish a [versioning policy](RELEASING.md#versioning-and-changelog).
 - [x] Document [release rollback](RELEASING.md#withdrawing-a-faulty-release) and [signing key incident response](SECURITY.md#suspected-signing-key-compromise).
 
+## Validation automation
+
+- [x] Consolidate Windows build checks and save a JSON report of passed, failed and skipped checks.
+- [x] Automate MSI install, upgrade, downgrade rejection and removal behind explicit approval. Actual Windows execution remains pending above.
+- [x] Verify changelog versions and add read-only GitHub checks for the reviewed commit, CI, CodeQL, alerts and release protections.
+- [x] Expand the microphone regression suite to 34 readings and document the owner configuration steps.
+
 ## Early-work status
 
 The earlier CI and actionlint drafts passed the upstream playground. Execution of the pushed actionlint v1.7.12 workflow was unverified when it was superseded. The replacement runs locally without downloading a checker. Its GitHub run remains unverified.

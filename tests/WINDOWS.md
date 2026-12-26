@@ -8,7 +8,7 @@ Use a clean standard-user account on a maintained Windows 10 client and a Window
 2. Use a trusted checkout of the reviewed commit and Windows PowerShell 5.1. Supply the actual version and the expected certificate thumbprint obtained independently from the owner.
 
    ```powershell
-   .\tests\Test-WindowsClient.ps1 -ReleaseDirectory $folder -Tag $tag -SignerThumbprint $thumbprint
+   .\scripts\Validate.ps1 -ReleaseDirectory $folder -Tag $tag -SignerThumbprint $thumbprint -ReportPath ".\dist\client-$tag.json"
    ```
 
    The script checks all three hashes, verifies the MSI and portable EXE signatures and timestamps, checks the EXE file version and requests Microsoft Defender custom scans of the folder and extracted EXE. It launches no package. Record Defender's definition version and confirm the scans completed in Windows Security or the Defender operational log. Review any detections during the scan. If Defender is unavailable, access is denied or the script fails, stop and record the blocker.
@@ -31,7 +31,7 @@ Test the script and portable EXE separately with two identifiable recording endp
 | Sleep and wake with the same input, then repeat with the active USB input disconnected during sleep | After Windows audio recovers, the tray shows the current default and mute state or gray if none is available. No second icon. |
 | Open Sound settings, check the localized menu, then Exit | Settings opens and the tray icon disappears on exit. |
 
-With installation approval, check first install, Start menu launch, upgrade, downgrade rejection and removal as described in [the release checklist](../RELEASING.md). Repeat the device switch check from the installed shortcut.
+The optional automated MSI test uses unsigned test builds on a separate disposable account. For signed candidates, with installation approval, check first install, Start menu launch, upgrade, downgrade rejection and removal as described in [the release checklist](../RELEASING.md). Repeat the device switch check from the installed shortcut.
 
 ## Record per candidate
 

@@ -6,21 +6,22 @@ Follow [the security checklist](SECURITY.md) first. The tag workflow requires an
 
 ## Windows verification
 
-On a clean Windows machine with Windows PowerShell 5.1, .NET Framework 4.8 and WiX 3.14 already available via `WIX`, run the same test build as CI from the repository root. These commands produce unsigned test files. Keep them out of releases.
+From the repository root on Windows, use Windows PowerShell 5.1 with .NET Framework 4.8, the .NET 10 SDK and WiX 3.14 already available via `WIX`. Run the same validation command as CI.
 
 ```powershell
-.\scripts\Build.ps1
-$folder = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
-.\scripts\Build-Executable.ps1 -OutputDirectory $folder -Version 0.0.1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Windows.ps1 -Executable "$folder\MicIndicator.exe"
-if ($LASTEXITCODE) { throw 'Windows startup checks failed' }
-.\scripts\Build-Installer.ps1 -OutputDirectory $folder
-.\tests\Test-Installer.ps1 -OutputDirectory $folder
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Validate.ps1
 ```
 
-The Windows tests first hold the shared instance guard and check that duplicate launches exit. After the guard is released, the two launch paths load translations, create the tray UI, poll the default endpoint and exit after a timer tick. The unavailable state is valid on a hosted runner. The MSI test extracts its contents and compares the embedded executable with the input. It does not install the product.
+This creates unsigned test packages, checks both launch paths and extracts the MSI to compare its executable against the build. It leaves installed software alone. The test holds the shared instance guard to check duplicate launches, then starts each edition for one timer tick. An unavailable microphone is valid on a hosted runner.
 
-On a Windows desktop, check the actual CMD launcher and the standalone EXE one at a time. Verify muted, unmuted and unavailable states, endpoint changes, tooltip and menu translations, Sound settings and Exit. With approval on a disposable Windows account, verify per-user install without elevation, the Start menu shortcut, upgrade to a higher version, downgrade rejection and removal through Installed apps. Check that removal leaves unrelated user files intact.
+The command writes `dist/validation.json` and returns a nonzero exit code on failed checks. CI retains this file as `windows-validation`. The report shows the commit, host OS, UTC start, mode, counts and details for each check. Use `-ReportPath` to keep multiple runs. Skipped checks are outstanding, even when the command exits successfully. Review any local paths in failure messages before sharing reports.
+
+### Optional checks
+
+- **Approved disposable account only.** Use `.\scripts\Validate.ps1 -IncludeMsiLifecycle` on a standard, non-elevated Windows account with no installed copy. It installs test version 0.0.1, upgrades to 0.0.2, checks that a downgrade fails for the expected reason and uninstalls the test product. It checks hashes, the Start menu target, registration and preservation of an unrelated file. On failure inspect the retained temporary directory and MSI logs before discarding the account. The test never runs in normal CI.
+- **Release review.** On the reviewed master commit use `.\scripts\Validate.ps1 -CheckGitHub -Tag v1.2.3` with the proposed tag substituted. The [owner checks](SECURITY.md#owner-review-before-a-release) require an existing authorized GitHub CLI account. The test builds run only after the requested checks pass. To run the checks alone, invoke `.\scripts\Test-ReleaseVersion.ps1 -Tag v1.2.3` and `.\scripts\Review-Security.ps1` separately. The first command requires a dated entry in the changelog, with the new version first and every listed version strictly decreasing.
+- **Signed Windows client.** Follow [the client checklist](tests/WINDOWS.md) with `-ReleaseDirectory`, `-Tag` and `-SignerThumbprint`. This mode skips local builds and checks downloaded packages without executing them. Confirm the actual CMD, portable EXE and installed shortcut interactively and record SmartScreen and microphone behavior.
+- **Managed tests only.** With a freshly compiled test assembly containing manifest translations and the managed desktop assemblies loaded, pass `-AssemblyPath` to check C# analysis, simulated microphone transitions and both localization modes. This cannot certify Windows compatibility.
 
 ## Signing prerequisites
 
