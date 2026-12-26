@@ -3,6 +3,10 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 if ($PackageRoot) { $root = $PackageRoot }
 $resources = Join-Path $root 'Resources'
+# Loading an EXE from bytes does not load its Windows Forms dependency.
+if (-not ('System.Resources.ResXResourceReader' -as [type])) {
+    Add-Type -AssemblyName System.Windows.Forms
+}
 if ($AssemblyPath) {
     $assembly = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Resolve-Path $AssemblyPath).Path))
     $type = $assembly.GetType('MicIndicator', $true)
