@@ -1,2 +1,2 @@
 Add-Type -Path (Join-Path $PSScriptRoot "MicIndicator.cs") -ReferencedAssemblies System.Windows.Forms, System.Drawing
-[MicIndicator]::Run()
+[MicIndicator]::Run((Join-Path $PSScriptRoot '..\Resources'))

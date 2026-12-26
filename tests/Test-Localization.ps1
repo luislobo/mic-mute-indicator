@@ -1,0 +1,42 @@
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$resources = Join-Path $root 'Resources'
+Add-Type -Path (Join-Path $root 'src\MicIndicator.cs') -ReferencedAssemblies System.Windows.Forms, System.Drawing
+$load = [MicIndicator].GetMethod('LoadStrings', [Reflection.BindingFlags]'NonPublic,Static')
+$keys = @('Checking', 'Unavailable', 'Muted', 'Unmuted', 'SoundSettings', 'Exit', 'UnknownMicrophone')
+$cases = [ordered]@{
+    'en-US' = 'Strings.resx'
+    'it-IT' = 'Strings.resx'
+    'es-MX' = 'Strings.es.resx'
+    'fr-CA' = 'Strings.fr.resx'
+    'pt-BR' = 'Strings.pt.resx'
+    'de-DE' = 'Strings.de.resx'
+    'ru-RU' = 'Strings.ru.resx'
+    'ar-SA' = 'Strings.ar.resx'
+    'bn-BD' = 'Strings.bn.resx'
+    'hi-IN' = 'Strings.hi.resx'
+    'id-ID' = 'Strings.id.resx'
+    'ja-JP' = 'Strings.ja.resx'
+    'ko-KR' = 'Strings.ko.resx'
+    'vi-VN' = 'Strings.vi.resx'
+    'zh-CN' = 'Strings.zh-Hans.resx'
+    'zh-SG' = 'Strings.zh-Hans.resx'
+    'zh-TW' = 'Strings.zh-Hant.resx'
+    'zh-HK' = 'Strings.zh-Hant.resx'
+}
+foreach ($case in $cases.GetEnumerator()) {
+    $reader = [System.Resources.ResXResourceReader]::new((Join-Path $resources $case.Value))
+    $expected = @{}
+    foreach ($entry in $reader) { $expected[$entry.Key] = [string]$entry.Value }
+    $reader.Close()
+    $culture = [Globalization.CultureInfo]::GetCultureInfo($case.Key)
+    $actual = $load.Invoke($null, @([string]$resources, $culture))
+    foreach ($key in $keys) {
+        if (-not $expected.ContainsKey($key) -or [string]::IsNullOrWhiteSpace($expected[$key])) { throw "$($case.Value): missing $key" }
+        if ($actual[$key] -cne $expected[$key]) { throw "$($case.Key): unexpected $key" }
+    }
+    foreach ($key in @('Muted', 'Unmuted')) {
+        if ($actual[$key] -notmatch '\{0\}') { throw "$($case.Key): $key lacks {0}" }
+    }
+}
+Write-Host "Localization checks passed for $($cases.Count) cultures."

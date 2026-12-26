@@ -10,8 +10,13 @@ Hover over the icon to see the device name and state. Right-click it to open Sou
 
 ## Run
 
-Keep `StartMicIndicator.cmd`, `MicIndicator.ps1`, and `MicIndicator.cs` together, then double-click `StartMicIndicator.cmd`.
+Keep the project directory structure intact, then double-click StartMicIndicator.cmd.
 It uses Windows PowerShell and .NET Framework. If the icon is hidden, move it from the tray overflow to the taskbar.
+
+## Languages
+
+The interface follows the Windows UI language, with English fallback. Resources cover English, Spanish, French, Portuguese, German, Russian, Chinese (Simplified and Traditional), Hindi, Arabic, Bengali, Indonesian, Japanese, Korean, and Vietnamese.
+Translations are in the Resources directory.
 
 ## Scope
 
