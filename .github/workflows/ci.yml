@@ -64,23 +64,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Restore lint project
-        run: dotnet restore .\lint\MicIndicator.Lint.csproj --source .
-      - name: Analyze C#
-        run: dotnet build .\lint\MicIndicator.Lint.csproj --no-restore
-      - name: Check C# formatting
-        run: dotnet format whitespace .\lint\MicIndicator.Lint.csproj --verify-no-changes --no-restore
-      - name: Verify and package script edition
+      - name: Validate Windows builds and smoke tests
         shell: powershell
-        run: .\scripts\Build.ps1
-      - name: Test script and precompiled versions
-        shell: powershell
-        run: |
-          $folder = Join-Path $env:RUNNER_TEMP 'test build'
-          .\scripts\Build-Executable.ps1 -OutputDirectory $folder -Version '0.0.1'
-          .\tests\Test-Windows.ps1 -Executable (Join-Path $folder 'MicIndicator.exe')
-          .\scripts\Build-Installer.ps1 -OutputDirectory $folder
-          .\tests\Test-Installer.ps1 -OutputDirectory $folder
+        run: .\scripts\Validate.ps1
+      - name: Save the Windows validation report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-validation
+          path: dist/validation.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mic-mute-indicator

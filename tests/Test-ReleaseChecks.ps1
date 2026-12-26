@@ -13,7 +13,7 @@ $notes = [IO.Path]::GetTempFileName()
 try {
     $valid = "## Unreleased`n`n## [1.2.3] - 2026-01-02`n- Fix`n## [1.2.2] - 2026-01-01`n- Change"
     Set-Content -LiteralPath $notes -Value $valid
-    & "$scripts\Test-ReleaseVersion.ps1" -Tag v1.2.3 -Changelog $notes
+    & "$scripts\Test-ReleaseVersion.ps1" -Tag v1.2.3 -Changelog $notes 6>$null
     foreach ($tag in 'v1.02.3','v256.0.0','v0.256.0','v0.0.65535','v1.2.3-beta','1.2.3') {
         Assert-Blocked { & "$scripts\Test-ReleaseVersion.ps1" -Tag $tag -Changelog $notes } 'MAJOR'
     }
@@ -54,7 +54,7 @@ function gh {
     if (-not $fixtures.ContainsKey($key)) { throw "Unexpected endpoint $key" }
     $fixtures[$key]
 }
-& "$scripts\Review-Security.ps1"
+& "$scripts\Review-Security.ps1" 6>$null
 function Test-Rejection($Key, $Value, $Expected) {
     $previous = $fixtures[$Key]
     $fixtures[$Key] = $Value
