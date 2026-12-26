@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Microphone Mute Indicator" Language="1033"
+           Version="$(var.Version)" Manufacturer="Luis Lobo"
+           UpgradeCode="08D9D723-0DE9-478B-A133-9239B91029D3">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Microphone Mute Indicator is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramMenuFolder" />
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="INSTALLFOLDER" Name="MicIndicator">
+          <Component Id="Indicator" Guid="C93CB6A6-1794-4455-921E-1F9F0F570D92">
+            <RegistryValue Root="HKCU" Key="Software\MicIndicator" Name="Version"
+                           Type="string" Value="[ProductVersion]" KeyPath="yes" />
+            <File Id="Application" Source="$(var.Source)\MicIndicator.exe" />
+            <File Id="License" Source="$(var.Root)\LICENSE" />
+            <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Microphone Mute Indicator"
+                      Target="[#Application]" WorkingDirectory="INSTALLFOLDER" />
+            <RemoveFolder Id="RemoveAppDirectory" On="uninstall" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Main" Title="Microphone Mute Indicator" Level="1">
+      <ComponentRef Id="Indicator" />
+    </Feature>
+    <UIRef Id="WixUI_ProgressOnly" />
+  </Product>
+</Wix>
