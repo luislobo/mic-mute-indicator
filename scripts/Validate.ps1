@@ -29,13 +29,25 @@ function Invoke-Check([string]$Name, [scriptblock]$Action, [string]$Skip, [strin
         $status = 'Skipped'
         $detail = $Skip
     } else {
+        $diagnostics = @()
         try {
-            & $Action | Out-Host
+            & $Action | ForEach-Object {
+                # Native compilers and WiX can write diagnostics to stdout.
+                if ($diagnostics.Count -lt 5 -and $_ -match '\b(error|warning)\b') {
+                    $diagnostics += [string]$_
+                }
+                $_
+            } | Out-Host
             $status = 'Passed'
             $detail = ''
         } catch {
             $status = 'Failed'
-            $detail = $_.Exception.Message
+            $detail = (@($_.Exception.Message) + $diagnostics) -join [Environment]::NewLine
+            if ($env:GITHUB_ACTIONS -eq 'true') {
+                $message = "$detail`n$($_.ScriptStackTrace)"
+                $escaped = $message.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+                Write-Host "::error title=${Name}::$escaped"
+            }
         }
     }
     $checks[$Name] = [ordered]@{ Status = $status; Detail = $detail }
