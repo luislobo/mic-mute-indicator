@@ -1,19 +1,48 @@
-# Run as a maintainer with an already authorized gh CLI. All requests are GETs.
+# Run locally on master with a maintainer's existing gh CLI authorization. GET only.
 $ErrorActionPreference = 'Stop'
 $repo = 'luislobo/mic-mute-indicator'
-function Assert-NoAlerts([string]$Endpoint) {
-    $count = gh api "repos/$repo/$Endpoint/alerts?state=open&per_page=1" --jq 'length'
-    if ($LASTEXITCODE -ne 0 -or $count -ne '0') {
-        throw "$Endpoint has open alerts or could not be verified."
-    }
+$root = Split-Path $PSScriptRoot -Parent
+function Read-GitHub([string]$Path, [string]$Filter) {
+    $result = gh api "repos/$repo$Path" --jq $Filter
+    if ($LASTEXITCODE -ne 0) { throw "Cannot read $Path. Check the existing account's repository access." }
+    return $result
 }
-$status = gh api "repos/$repo" --jq '.security_and_analysis.secret_scanning.status'
-if ($LASTEXITCODE -ne 0 -or $status -ne 'enabled') { throw 'Cannot confirm secret scanning is enabled.' }
+$commit = Read-GitHub '/commits/master' '.sha'
+if ($commit -cnotmatch '^[0-9a-f]{40}$') { throw 'Cannot resolve master.' }
+$local = git -C $root rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or $local -ne $commit) { throw 'Review the exact commit currently on origin/master.' }
+$changes = git -C $root status --porcelain
+if ($LASTEXITCODE -ne 0 -or $changes) { throw 'Review from a clean checkout.' }
+
+if ((Read-GitHub '' '.security_and_analysis.secret_scanning.status') -ne 'enabled') {
+    throw 'Cannot confirm secret scanning is enabled.'
+}
 gh api "repos/$repo/vulnerability-alerts" --silent
 if ($LASTEXITCODE -ne 0) { throw 'Cannot confirm Dependabot alerts are enabled.' }
-Assert-NoAlerts 'dependabot'
-Assert-NoAlerts 'secret-scanning'
-Assert-NoAlerts 'code-scanning'
-$commit = gh api "repos/$repo/commits/master" --jq '.sha'
-if ($LASTEXITCODE -ne 0 -or $commit -notmatch '^[0-9a-f]{40}$') { throw 'Cannot resolve master.' }
-Write-Host "Review the successful CI run and CodeQL results for master at $commit before authorizing that SHA."
+foreach ($service in 'dependabot','secret-scanning','code-scanning') {
+    $count = Read-GitHub "/$service/alerts?state=open&per_page=1" 'length'
+    if ($count -ne '0') { throw "$service has open alerts or could not be verified." }
+}
+
+$run = Read-GitHub "/actions/workflows/ci.yml/runs?branch=master&head_sha=$commit&event=push&per_page=1" '.workflow_runs[0].conclusion'
+if ($run -ne 'success') { throw "No successful latest push CI run for $commit." }
+$analyses = Read-GitHub '/code-scanning/analyses?ref=refs%2Fheads%2Fmaster&tool_name=CodeQL&per_page=100' '.[] | [.commit_sha, (.category | rtrimstr("/")), (if (.error // "") == "" then "ok" else "failed" end)] | @tsv'
+foreach ($language in 'actions','csharp') {
+    $latest = $analyses | Where-Object { $_ -like "$commit`t/language:$language`t*" } | Select-Object -First 1
+    if (-not $latest -or $latest -ne "$commit`t/language:$language`tok") {
+        throw "Missing or failed CodeQL analysis for $language at $commit."
+    }
+}
+foreach ($name in 'signing','release') {
+    $reviewers = Read-GitHub "/environments/$name" '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length'
+    if ($reviewers -notmatch '^[1-9][0-9]*$') { throw "Configure required reviewers for $name." }
+    $rules = Read-GitHub "/environments/$name/deployment-branch-policies" '.branch_policies[] | [.type, .name] | @tsv'
+    if (-not $rules -or ($rules -cnotmatch "^tag`tv.+$")) {
+        throw "Confirm the $name environment permits only version tags (v*)."
+    }
+}
+$names = Read-GitHub '/environments/signing/variables' '.variables[].name'
+foreach ($name in 'SIGNING_THUMBPRINT','SIGNING_TIMESTAMP_URL') {
+    if ($names -notcontains $name) { throw "Missing $name in signing." }
+}
+Write-Host "Read-only checks passed for $commit. Review tag rules, signer isolation and permissions before approval."

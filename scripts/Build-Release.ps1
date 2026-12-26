@@ -5,7 +5,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-if ($Tag -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected vMAJOR.MINOR.PATCH.' }
+& (Join-Path $PSScriptRoot 'Test-ReleaseVersion.ps1') -Tag $Tag
 if ($Thumbprint -notmatch '^[0-9a-f]{40}$' -or $TimestampUrl -notmatch '^https://[^\s]+$') {
     throw 'Provide the approved signing certificate thumbprint and HTTPS timestamp service.'
 }
