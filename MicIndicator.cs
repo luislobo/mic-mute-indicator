@@ -1,0 +1,125 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+[ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IDeviceEnumerator {
+    [PreserveSig] int EnumAudioEndpoints(int flow, int mask, out IntPtr collection);
+    [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IDevice device);
+}
+[ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IDevice {
+    [PreserveSig] int Activate(ref Guid interfaceId, int context, IntPtr parameters, [MarshalAs(UnmanagedType.IUnknown)] out object result);
+    [PreserveSig] int OpenPropertyStore(int access, out IPropertyStore store);
+}
+[StructLayout(LayoutKind.Sequential)] struct PropertyKey { public Guid format; public uint id; }
+[StructLayout(LayoutKind.Explicit, Size = 24)] struct PropVariant { [FieldOffset(0)] public ushort type; [FieldOffset(8)] public IntPtr pointer; }
+[ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IPropertyStore { [PreserveSig] int GetCount(out uint count); [PreserveSig] int GetAt(uint index, out PropertyKey key); [PreserveSig] int GetValue(ref PropertyKey key, out PropVariant value); }
+[ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IVolume {
+    // Unused COM vtable slots must stay in this order before GetMute.
+    void UnusedRegisterControlChangeNotify();
+    void UnusedUnregisterControlChangeNotify();
+    void UnusedGetChannelCount();
+    void UnusedSetMasterVolumeLevel();
+    void UnusedSetMasterVolumeLevelScalar();
+    void UnusedGetMasterVolumeLevel();
+    void UnusedGetMasterVolumeLevelScalar();
+    void UnusedSetChannelVolumeLevel();
+    void UnusedSetChannelVolumeLevelScalar();
+    void UnusedGetChannelVolumeLevel();
+    void UnusedGetChannelVolumeLevelScalar();
+    void UnusedSetMute();
+    [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
+}
+public static class MicIndicator {
+    [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icon);
+    [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVariant value);
+    static string ReadDeviceName(IDevice device) {
+        IPropertyStore store = null;
+        PropVariant value = new PropVariant();
+        try {
+            Marshal.ThrowExceptionForHR(device.OpenPropertyStore(0, out store));
+            PropertyKey friendlyNameKey = new PropertyKey { format = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), id = 14 };
+            Marshal.ThrowExceptionForHR(store.GetValue(ref friendlyNameKey, out value));
+            return value.type == 31 ? Marshal.PtrToStringUni(value.pointer) : "Unknown microphone";
+        } catch {
+            return "Unknown microphone";
+        } finally {
+            PropVariantClear(ref value);
+            if (store != null) Marshal.ReleaseComObject(store);
+        }
+    }
+    static int ReadDefaultMuteState(out string deviceName) {
+        deviceName = "Unavailable";
+        object enumerator = null, endpointVolume = null; IDevice device = null;
+        try {
+            enumerator = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")));
+            Marshal.ThrowExceptionForHR(((IDeviceEnumerator)enumerator).GetDefaultAudioEndpoint(1, 1, out device));
+            Guid interfaceId = new Guid("5CDF2C82-841E-4546-9722-0CF74078229A");
+            deviceName = ReadDeviceName(device) ?? "Unknown microphone";
+            Marshal.ThrowExceptionForHR(device.Activate(ref interfaceId, 23, IntPtr.Zero, out endpointVolume));
+            bool muted; Marshal.ThrowExceptionForHR(((IVolume)endpointVolume).GetMute(out muted));
+            return muted ? 1 : 0;
+        } catch { return -1; } finally {
+            if (endpointVolume != null) Marshal.ReleaseComObject(endpointVolume);
+            if (device != null) Marshal.ReleaseComObject(device);
+            if (enumerator != null) Marshal.ReleaseComObject(enumerator);
+        }
+    }
+static Icon MakeIcon(int state) {
+    using (Bitmap bitmap = new Bitmap(32, 32))
+    using (Graphics g = Graphics.FromImage(bitmap)) {
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        Color color = state < 0 ? Color.Gray : (state == 1 ? Color.Firebrick : Color.ForestGreen);
+        using (Brush background = new SolidBrush(color)) g.FillEllipse(background, 1, 1, 30, 30);
+        if (state < 0) {
+            using (Font font = new Font("Arial", 16, FontStyle.Bold)) g.DrawString("?", font, Brushes.White, 7, 3);
+        } else {
+            g.FillEllipse(Brushes.White, 12, 6, 8, 14);
+            using (Pen pen = new Pen(Color.White, 2.5f)) {
+                g.DrawArc(pen, 9, 11, 14, 12, 0, 180);
+                g.DrawLine(pen, 16, 23, 16, 26); g.DrawLine(pen, 12, 26, 20, 26);
+            }
+            if (state == 1) {
+                using (Pen dark = new Pen(Color.Firebrick, 5)) g.DrawLine(dark, 7, 7, 25, 25);
+                using (Pen slash = new Pen(Color.White, 2)) g.DrawLine(slash, 7, 7, 25, 25);
+            }
+        }
+        IntPtr handle = bitmap.GetHicon();
+        Icon icon = (Icon)Icon.FromHandle(handle).Clone(); DestroyIcon(handle);
+        return icon;
+    }
+}
+public static void Run() {
+    Icon[] icons = { MakeIcon(0), MakeIcon(1), MakeIcon(-1) };
+    ContextMenuStrip menu = new ContextMenuStrip();
+    ToolStripMenuItem status = new ToolStripMenuItem("Default microphone: checking");
+    status.Enabled = false; menu.Items.Add(status);
+    menu.Items.Add("Open sound settings", null, (s, e) => System.Diagnostics.Process.Start("ms-settings:sound"));
+    menu.Items.Add("Exit", null, (s, e) => Application.ExitThread());
+    NotifyIcon tray = new NotifyIcon();
+    tray.Icon = icons[2]; tray.Text = "Default microphone: checking";
+    tray.ContextMenuStrip = menu; tray.Visible = true;
+    int previousMuteState = -2;
+    string previousDeviceName = null;
+    Action update = () => {
+        string deviceName;
+        int muteState = ReadDefaultMuteState(out deviceName);
+        if (muteState == previousMuteState && deviceName == previousDeviceName) return;
+        previousMuteState = muteState;
+        previousDeviceName = deviceName;
+        tray.Icon = icons[muteState < 0 ? 2 : muteState];
+        string description = muteState < 0 ? "Default microphone: unavailable" : deviceName + (muteState == 1 ? ": muted" : ": unmuted");
+        status.Text = description;
+        tray.Text = description.Length > 63 ? description.Substring(0, 60) + "..." : description;
+            };
+    System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+    timer.Interval = 1000; timer.Tick += (s, e) => update();
+    update(); timer.Start(); Application.Run();
+    timer.Stop(); tray.Visible = false; tray.Dispose(); menu.Dispose(); timer.Dispose();
+    foreach (Icon icon in icons) icon.Dispose();
+}
+}
