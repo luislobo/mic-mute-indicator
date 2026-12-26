@@ -9,7 +9,7 @@ jobs:
   check-and-package:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Restore lint project
         run: dotnet restore .\lint\MicIndicator.Lint.csproj --source .
       - name: Analyze C#
@@ -20,7 +20,7 @@ jobs:
       - name: Verify and package
         shell: powershell
         run: .\scripts\Build.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mic-mute-indicator
           path: dist/mic-mute-indicator.zip
