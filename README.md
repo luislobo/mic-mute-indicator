@@ -30,4 +30,16 @@ From the repository root, run in Windows PowerShell:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Verify.ps1
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build.ps1
 
-Verify checks PowerShell syntax, compiles the C# source, and checks localization. Build runs verification and packages the source and all resources into dist/mic-mute-indicator.zip. The launcher compiles C# at startup.    
+Verify checks PowerShell syntax, compiles the C# source, and checks localization. Build runs verification and packages the source and all resources into dist/mic-mute-indicator.zip. The launcher compiles C# at startup.
+
+## C# lint
+
+With the .NET 10 SDK installed, run from the repository root:
+
+```powershell
+dotnet restore .\lint\MicIndicator.Lint.csproj --source .
+dotnet build .\lint\MicIndicator.Lint.csproj --no-restore
+dotnet format whitespace .\lint\MicIndicator.Lint.csproj --verify-no-changes --no-restore
+```
+
+CI runs these checks independently of VS Code. The lint project is only for analysis; its DLL is not the distributed app.
