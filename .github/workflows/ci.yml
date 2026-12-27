@@ -66,7 +66,17 @@ jobs:
           persist-credentials: false
       - name: Validate Windows builds and smoke tests
         shell: powershell
-        run: .\scripts\Validate.ps1
+        run: |
+          $keep = $env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -eq 'refs/heads/work'
+          .\scripts\Validate.ps1 -KeepTestInstaller:$keep
+      - name: Save unsigned Windows installer for testing
+        if: github.event_name == 'push' && github.ref == 'refs/heads/work'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          archive: false
+          path: dist/MicIndicator-0.0.1-unsigned-test.msi
+          if-no-files-found: error
+          retention-days: 30
       - name: Save the Windows validation report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

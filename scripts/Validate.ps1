@@ -2,6 +2,7 @@
 [CmdletBinding(DefaultParameterSetName='Windows')]
 param(
     [Parameter(ParameterSetName='Windows')][switch]$IncludeMsiLifecycle,
+    [Parameter(ParameterSetName='Windows')][switch]$KeepTestInstaller,
     [Parameter(Mandatory, ParameterSetName='Managed')][string]$AssemblyPath,
     [Parameter(Mandatory, ParameterSetName='Client')][string]$ReleaseDirectory,
     [Parameter(Mandatory, ParameterSetName='Client')][string]$SignerThumbprint,
@@ -116,6 +117,13 @@ if ($mode -eq 'Windows') {
         & "$PSScriptRoot\Build-Installer.ps1" -OutputDirectory $work
         & "$tests\Test-Installer.ps1" -OutputDirectory $work
     } -Needs 'EXE build and verification'
+    if ($KeepTestInstaller) {
+        Invoke-Check 'Retain unsigned test installer' {
+            $msi = Join-Path $root 'dist\MicIndicator-0.0.1-unsigned-test.msi'
+            Copy-Item -LiteralPath (Join-Path $work 'MicIndicator.msi') -Destination $msi
+            Write-Host "Unsigned test MSI SHA-256 $((Get-FileHash -LiteralPath $msi).Hash)"
+        } -Needs 'MSI build and payload','Tray startup and duplicate launches'
+    }
 } else {
     Invoke-Check 'Windows builds and tray startup' -Skip 'Use the default Windows validation mode.'
 }
